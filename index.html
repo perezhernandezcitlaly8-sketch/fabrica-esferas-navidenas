@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fábrica de Esferas Navideñas</title>
+<style>
+:root{--red:#d63a2f;--green:#2ea05a;--gold:#ffd25e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Georgia,serif;color:#fff;overflow-x:hidden;background:linear-gradient(160deg,#0b1d2e,#12425a,#1b6b5a,#3a2a6e);background-size:300% 300%;animation:bg 18s ease infinite}
+@keyframes bg{50%{background-position:100% 100%}}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;transition:opacity .5s}
+#app{position:relative;z-index:1;max-width:760px;margin:auto;padding:20px 14px}
+.dots{display:flex;gap:8px;justify-content:center;margin:0 0 12px}
+.dots i{width:12px;height:12px;border-radius:50%;background:#fff4;transition:.3s}
+.dots i.on{background:var(--gold);transform:scale(1.4);box-shadow:0 0 10px var(--gold)}
+.page{display:none;background:rgba(10,25,40,.78);border:2px solid var(--gold);border-radius:24px;padding:20px;text-align:center;backdrop-filter:blur(6px);box-shadow:0 0 30px #0008}
+.page.show{display:block}
+.in-r{animation:inr .55s ease}.in-l{animation:inl .55s ease}
+@keyframes inr{from{opacity:0;transform:translateX(80px)}}
+@keyframes inl{from{opacity:0;transform:translateX(-80px)}}
+h1{font-size:clamp(1.7rem,6vw,2.7rem);margin:8px 0;color:var(--gold);text-shadow:0 0 18px #ffb300,3px 3px 0 var(--red)}
+h2{color:var(--gold);margin:4px 0 8px}
+p{line-height:1.5}
+.dedic{font-size:1.15rem;font-style:italic;color:#ffe9a8;margin:10px 0}
+.big{font-size:4rem;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.hint{font-size:.95rem;color:#cfe9ff;margin:6px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+button{font:inherit;cursor:pointer;border:none;border-radius:999px;padding:11px 18px;color:#fff;background:var(--green);box-shadow:0 4px 0 #17562f;transition:.15s}
+button:hover{transform:translateY(-2px)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0}
+button.r{background:var(--red);box-shadow:0 4px 0 #7d1f18}
+button.g{background:var(--gold);color:#4a2f00;box-shadow:0 4px 0 #a97c0f}
+.vid{max-width:640px;margin:10px auto;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;border:3px solid var(--gold)}
+.vid video,.vid iframe{width:100%;height:100%;border:0}
+.note{background:#fff;color:#222;border-left:6px solid var(--gold);border-radius:10px;padding:10px 14px;margin:8px auto;max-width:560px}
+
+/* ===== Árbol ===== */
+#treebox{position:relative;width:min(320px,86vw);margin:6px auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#tree{width:100%;display:block;filter:drop-shadow(0 0 18px #2ea05a66)}
+#treebox.holding #tree{animation:glow 1s linear forwards}
+@keyframes glow{to{filter:drop-shadow(0 0 40px #ffd25e) brightness(1.3)}}
+#holdbar{height:8px;border-radius:6px;background:#fff2;overflow:hidden;margin:6px 10%;}
+#holdbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+#treebox.holding #holdbar i{width:100%;transition:width 1s linear}
+.orn{cursor:pointer}
+.orn .sw{transform-box:fill-box;transform-origin:50% 0;animation:swing 3s ease-in-out infinite alternate}
+.orn:hover .sw{filter:brightness(1.3)}
+.orn.ring .sw{animation:swing2 .7s ease-in-out}
+@keyframes swing{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes swing2{0%,100%{transform:rotate(0)}25%{transform:rotate(25deg) scale(1.2)}75%{transform:rotate(-25deg) scale(1.2)}}
+body:not([data-s="2"]) .carta{display:none}
+.carta .pulse{transform-box:fill-box;transform-origin:center;animation:pr 1.4s infinite}
+@keyframes pr{from{transform:scale(1);opacity:.9}to{transform:scale(2);opacity:0}}
+.lights{stroke-dasharray:.1 15;stroke-linecap:round;fill:none;stroke-width:6;animation:tw 1.2s ease-in-out infinite alternate}
+.lights.b{animation-delay:-.6s;stroke:#ff6b6b}
+@keyframes tw{from{opacity:.25}to{opacity:1}}
+#star{transform-box:fill-box;transform-origin:center;animation:st 2s ease-in-out infinite alternate}
+@keyframes st{from{transform:scale(.9) rotate(-6deg)}to{transform:scale(1.15) rotate(6deg);filter:drop-shadow(0 0 8px #ffd25e)}}
+.sp{position:absolute;pointer-events:none;font-size:20px;animation:up 1s ease-out forwards}
+@keyframes up{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+#bubble{background:linear-gradient(135deg,#fffbe8,#ffe9a8);color:#8a1c14;border:3px solid var(--gold);border-radius:20px;padding:14px 16px;margin:8px auto;max-width:520px;font-weight:bold;font-size:clamp(.95rem,3vw,1.15rem);min-height:90px;display:flex;align-items:center;justify-content:center}
+#bubble.pop{animation:pop .5s}
+@keyframes pop{from{opacity:0;transform:scale(.85) rotate(-2deg)}}
+
+/* ===== Modales ===== */
+.modal{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,12,22,.88);backdrop-filter:blur(5px);padding:14px}
+.modal.open{display:flex;animation:fade .3s}
+@keyframes fade{from{opacity:0}}
+.viewport{width:min(560px,100%);overflow:hidden;border-radius:18px;border:3px solid var(--gold);touch-action:pan-y;background:#0b1d2e}
+.track{display:flex;transition:transform .5s ease}
+.slide{min-width:100%;margin:0}
+.slide img,.ph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.ph{display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(135deg,#2a1a4d,#12425a);padding:12px}
+figcaption{padding:10px;color:#ffe9a8;font-style:italic;text-align:center}
+.paper{width:min(520px,100%);max-height:68vh;overflow:auto;text-align:left;color:#5a1a14;border:2px solid #e0c36a;border-radius:6px;padding:20px;font-family:Georgia,serif;font-size:1.05rem;line-height:32px;background-color:#fffbe8;background-image:repeating-linear-gradient(#fffbe8 0 31px,#ecd9a0 31px 32px);box-shadow:0 10px 40px #000a;animation:unfold .9s ease both;transform-origin:top}
+.paper p{margin:0 0 32px;line-height:32px}
+@keyframes unfold{from{opacity:0;transform:perspective(700px) rotateX(-80deg) scale(.7)}}
+
+/* ===== Cámara ===== */
+.camwrap{position:relative;max-width:620px;margin:10px auto;aspect-ratio:4/3;background:#000;border-radius:18px;overflow:hidden;border:3px solid var(--gold);touch-action:manipulation}
+.camwrap video,#fx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam{transform:scaleX(-1)}
+#flash{position:absolute;inset:0;background:radial-gradient(circle,#fff,#ffe58a 40%,#0000 75%);opacity:0;pointer-events:none}
+#flash.go{animation:fl2 1.1s ease-out}
+@keyframes fl2{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(2)}}
+#wish{position:absolute;left:5%;right:5%;bottom:8%;background:#fffbe8;color:#8a1c14;border:3px solid var(--gold);border-radius:18px;padding:12px;font-size:clamp(1rem,3.4vw,1.5rem);font-weight:bold;opacity:0;transform:translateY(30px) scale(.9);transition:.6s;pointer-events:none}
+#wish.show{opacity:1;transform:none}
+#photo{display:none;max-width:240px;margin:8px auto;border:4px solid var(--gold);border-radius:12px}
+</style>
+</head>
+<body data-s="0">
+<canvas id="snow"></canvas>
+
+<div id="app">
+<div class="dots" id="dots"></div>
+
+<!-- ESCENA 1: CANCIÓN -->
+<section class="page" id="p0">
+  <div class="big">🎄</div>
+  <h1 id="titulo"></h1>
+  <p class="dedic" id="dedicatoria"></p>
+  <p id="autor"></p>
+  <h2>🎵 Ambiente navideño</h2>
+  <div class="vid" id="media"></div>
+  <div class="row">
+    <button class="g" id="bPlay">▶️ 1. Reproducir</button>
+    <button id="bSnow">❄️ 2. Nieve: ON</button>
+    <button class="r" onclick="next()">➡️ 3. Siguiente</button>
+  </div>
+</section>
+
+<!-- ESCENA 2: ÁRBOL -> FOTOS -->
+<section class="page" id="p1">
+  <h2>🎄 El proceso, paso a paso</h2>
+  <div id="slot1">
+    <div id="treebox">
+      <svg id="tree" viewBox="0 0 300 400">
+        <defs>
+          <linearGradient id="gr" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3cc06f"/><stop offset="1" stop-color="#1b6b3a"/></linearGradient>
+          <radialGradient id="gold" cx=".35" cy=".3"><stop offset="0" stop-color="#fff6c4"/><stop offset="1" stop-color="#f0a800"/></radialGradient>
+        </defs>
+        <rect x="128" y="318" width="44" height="60" rx="4" fill="#6b4226"/>
+        <polygon points="150,170 280,320 20,320" fill="url(#gr)" stroke="#145a30" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="150,100 260,230 40,230" fill="url(#gr)" stroke="#145a30" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="150,40 235,150 65,150" fill="url(#gr)" stroke="#145a30" stroke-width="3" stroke-linejoin="round"/>
+        <path class="lights" stroke="#ffe58a" d="M92 128 Q150 152 208 128"/>
+        <path class="lights b" stroke="#ffe58a" d="M70 205 Q150 238 230 205"/>
+        <path class="lights" stroke="#ffe58a" d="M50 296 Q150 330 250 296"/>
+        <polygon id="star" points="150,8 156,26 175,26 160,37 166,56 150,45 134,56 140,37 125,26 144,26" fill="#ffd25e" stroke="#e09b00" stroke-width="2"/>
+        <g id="orns"></g>
+        <g class="orn carta" id="cartaOrn" transform="translate(150,252)">
+          <circle class="pulse" r="16" fill="none" stroke="#ffd25e" stroke-width="3"/>
+          <g class="sw">
+            <circle r="22" fill="transparent"/>
+            <rect x="-5" y="-23" width="10" height="7" rx="2" fill="#bbb"/>
+            <circle r="16" fill="url(#gold)" stroke="#a97c0f" stroke-width="2"/>
+            <text y="6" text-anchor="middle" font-size="16">📋</text>
+          </g>
+        </g>
+      </svg>
+      <div id="holdbar"><i></i></div>
+    </div>
+  </div>
+  <div id="bubble"></div>
+  <p class="hint" id="hint1">👆 Cada esfera es un paso: tócalas del 1 al 9.<br>⏳ Mantén presionado el árbol para ver las imágenes del proceso.</p>
+  <div class="row">
+    <button class="r" onclick="back()">⬅️ 4. Atrás</button>
+    <button onclick="next()">5. Siguiente ➡️</button>
+  </div>
+</section>
+
+<!-- ESCENA 3: ÁRBOL -> CARTA -->
+<section class="page" id="p2">
+  <h2>📋 Ficha técnica</h2>
+  <div id="slot2"></div>
+  <p class="hint">📋 Toca la esfera dorada para abrir la ficha técnica.<br>Las demás esferas repiten los pasos del proceso.</p>
+  <div class="row">
+    <button class="r" onclick="back()">⬅️ 9. Atrás</button>
+    <button onclick="next()">10. Siguiente ➡️</button>
+  </div>
+</section>
+
+<!-- ESCENA 4: CÁMARA -->
+<section class="page" id="p3">
+  <h2>🔍 Control de calidad</h2>
+  <p>Tú eres el inspector. Activa la cámara y acerca tu mano 👋 o tu cara: verás un círculo dorado, un destello y el mensaje de aprobación del lote. También puedes tocar la pantalla.</p>
+  <div class="camwrap" id="camwrap">
+    <video id="cam" autoplay playsinline muted></video>
+    <canvas id="fx"></canvas><div id="flash"></div><div id="wish"></div>
+  </div>
+  <div class="note" id="msg" style="text-align:center">Activa la cámara para comenzar</div>
+  <div class="row">
+    <button class="r" onclick="back()">⬅️ 12. Atrás</button>
+    <button class="g" id="bCam">📷 13. Cámara</button>
+    <button id="bHat">🎅 14. Gorro</button>
+    <button id="bPhoto">📸 15. Foto</button>
+  </div>
+  <a id="dl" download="navidad.png"><img id="photo" alt="Foto navideña"></a>
+</section>
+</div>
+
+<!-- CARRUSEL -->
+<div class="modal" id="car">
+  <div class="viewport" id="viewport"><div class="track" id="track"></div></div>
+  <div class="row">
+    <button onclick="cgo(ci-1,true)">◀ 6</button>
+    <button onclick="cgo(ci+1,true)">7 ▶</button>
+    <button class="r" onclick="closeCar()">✖ 8. Cerrar</button>
+  </div>
+</div>
+
+<!-- CARTA -->
+<div class="modal" id="letter">
+  <div class="paper" id="paper"></div>
+  <div class="row"><button class="r" onclick="closeLetter()">✖ 11. Cerrar carta</button></div>
+</div>
+
+<script>
+/* =========================================================
+   ✏️ EDITA SOLO ESTA PARTE
+   ========================================================= */
+const CFG={
+  autor:"Tu nombre",
+  titulo:"La Fábrica de Esferas Navideñas",
+  dedicatoria:"Descubre cómo nace una esfera navideña: de la arena a tu árbol. Toca, mantén presionado y usa la cámara para recorrer cada etapa de la producción.",
+  // 🎵 CANCIÓN (ambiente): elige UNA opción
+  video:"file:///storage/emulated/0/Android/data/com.teejay.trebedit/files/TrebEdit user files/Proyecto de muestra - Acme/img/santaclaus.mp4",   // A: archivo en la MISMA carpeta que este HTML
+  youtube:"",            // B: solo el ID del video (requiere internet)
+  // 🏭 PROCESO PRODUCTIVO: 9 pasos (uno por esfera). Edita textos o cambia el proceso completo.
+  // foto = tu imagen del paso (opcional, misma carpeta). Si no existe, se muestra la ilustración (emo).
+  pasos:[
+    {t:"Materia prima",d:"Se reúnen arena sílice, carbonato de sodio y cal, y se mezclan en las proporciones exactas. También se puede agregar vidrio reciclado.",emo:"🏜️🧪",foto:"file:///storage/emulated/0/Android/data/com.teejay.trebedit/files/TrebEdit user files/Proyecto de muestra - Acme/img/imagen1.jpg"},
+    {t:"Fundición",d:"La mezcla entra a un horno a cerca de 1,500 °C y se convierte en vidrio líquido.",emo:"🔥🏭",foto:"file:///storage/emulated/0/Android/data/com.teejay.trebedit/files/TrebEdit user files/Proyecto de muestra - Acme/img/imagen2.jpg"},
+    {t:"Soplado y moldeado",d:"Se toma vidrio caliente y se sopla dentro de un molde para darle forma de esfera.",emo:"🌬️🔮",foto:"file:///storage/emulated/0/Android/data/com.teejay.trebedit/files/TrebEdit user files/Proyecto de muestra - Acme/img/imagen3.jpg"},
+    {t:"Enfriado (recocido)",d:"Las esferas se enfrían poco a poco en un horno especial para que no se quiebren.",emo:"❄️🌡️",foto:"file:///storage/emulated/0/Android/data/com.teejay.trebedit/files/TrebEdit user files/Proyecto de muestra - Acme/img/imagen4.jpg"},
+    {t:"Plateado interior",d:"Por dentro se baña con una solución de plata que le da su brillo de espejo.",emo:"🪞✨",foto:"file:///storage/emulated/0/Android/data/com.teejay.trebedit/files/TrebEdit user files/Proyecto de muestra - Acme/img/imagen5.jpg"},
+    {t:"Pintura exterior",d:"Se aplica una capa de color por fuera y se seca para que quede firme.",emo:"🎨🖌️",foto:"file:///storage/emulated/0/Android/data/com.teejay.trebedit/files/TrebEdit user files/Proyecto de muestra - Acme/img/imagen6.jpg"},
+    {t:"Decorado",d:"Se agregan detalles: escarcha, diseños pintados a mano y dibujos.",emo:"⭐🖍️",foto:"file:///storage/emulated/0/Android/data/com.teejay.trebedit/files/TrebEdit user files/Proyecto de muestra - Acme/img/imagen7.jpg"},
+    {t:"Casquillo y gancho",d:"Se coloca la tapa metálica con su gancho para poder colgarla del árbol.",emo:"🔩🪝",foto:"paso8.jpg"},
+    {t:"Calidad y empaque",d:"Se revisan grietas, color y brillo. Las aprobadas se empacan en cajas y salen a las tiendas.",emo:"🔍📦",foto:"paso9.jpg"}
+  ],
+  // 📋 FICHA TÉCNICA (cada elemento es un párrafo)
+  ficha:[
+    "Producto: esfera navideña de vidrio.",
+    "Materias primas: arena sílice, carbonato de sodio, cal, solución de plata, pintura y escarcha.",
+    "Maquinaria: horno de fundición, moldes de soplado, horno de recocido y área de pintura.",
+    "Personal: operarios de horno, sopladores, decoradores e inspectores de calidad.",
+    "Resultado: una esfera brillante y resistente, lista para colgarse en el árbol."
+  ],
+  // ✅ MENSAJES DEL DESTELLO (cámara)
+  mensajes:[
+    "✅ Esfera aprobada por Control de Calidad.",
+    "📦 Lote listo: va camino al empaque.",
+    "🎄 De la arena al árbol: ¡proceso completado!",
+    "🏭 Cero grietas, cero defectos. ¡Buen trabajo, inspector!",
+    "🎁 Tu esfera llegará a un árbol de Navidad. ¡Felices fiestas!"
+  ]
+};
+/* ========================================================= */
+
+const $=id=>document.getElementById(id);
+$('titulo').textContent=CFG.titulo;
+$('dedicatoria').textContent=CFG.dedicatoria;
+$('autor').textContent="— "+CFG.autor+" —";
+
+/* ---------- Esferas del árbol ---------- */
+const ORN=[[126,100,"#d63a2f"],[172,122,"#4aa3ff"],[152,176,"#c850c0"],[98,192,"#ffd25e"],[206,204,"#d63a2f"],[118,268,"#4aa3ff"],[190,290,"#ffd25e"],[62,296,"#ff8a3d"],[238,300,"#c850c0"]];
+$('orns').innerHTML=ORN.map((o,i)=>`<g class="orn" data-i="${i}" transform="translate(${o[0]},${o[1]})"><g class="sw" style="animation-delay:${-i*.4}s"><circle r="18" fill="transparent"/><rect x="-4" y="-17" width="8" height="6" rx="1.5" fill="#ffd25e"/><circle r="12" fill="${o[2]}"/><circle cx="-4" cy="-4" r="3.5" fill="#fff9"/><text y="4" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff" stroke="#0007" stroke-width="2.5" paint-order="stroke" pointer-events="none">${i+1}</text></g></g>`).join('');
+
+/* ---------- Escenas ---------- */
+const pages=[...document.querySelectorAll('.page')];
+let cur=0,stack=[];
+$('dots').innerHTML=pages.map(()=>'<i></i>').join('');
+function show(n,dir){
+  pages.forEach((p,i)=>{p.classList.remove('show','in-r','in-l');if(i==n)p.classList.add('show',dir>0?'in-r':'in-l')});
+  document.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('on',i==n));
+  cur=n;document.body.dataset.s=n;window.scrollTo({top:0,behavior:'smooth'});
+  if(n==1)$('slot1').appendChild($('treebox'));
+  if(n==2)$('slot2').appendChild($('treebox'));
+  $('bubble').textContent=n==1?"Empieza por la esfera 1 🎄":n==2?"Toca la esfera dorada 📋":"";
+  if(n==3&&playing)mediaPause();
+  if(n!=3&&stream)stopCam();
+}
+function next(){if(cur<pages.length-1){stack.push(cur);show(cur+1,1)}}
+function back(){if(stack.length)show(stack.pop(),-1)}
+
+/* ---------- Canción ---------- */
+const yt=CFG.youtube;
+$('media').innerHTML=yt?'<iframe id="yt" allow="autoplay; encrypted-media" allowfullscreen></iframe>':`<video id="song" src="${CFG.video}" controls playsinline></video>`;
+let playing=false;
+function setPlay(v){playing=v;$('bPlay').textContent=v?"⏸️ 1. Pausa":"▶️ 1. Reproducir"}
+function mediaPlay(){
+  if(yt){const f=$('yt');if(!f.src)f.src=`https://www.youtube.com/embed/${yt}?autoplay=1&enablejsapi=1&rel=0`;else f.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}','*')}
+  else $('song').play().catch(()=>{});
+  setPlay(true);
+}
+function mediaPause(){
+  if(yt){const f=$('yt');if(f.src)f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}','*')}
+  else $('song').pause();
+  setPlay(false);
+}
+$('bPlay').onclick=()=>playing?mediaPause():mediaPlay();
+if(!yt){$('song').addEventListener('play',()=>setPlay(true));$('song').addEventListener('pause',()=>setPlay(false))}
+
+/* ---------- Nieve ---------- */
+const sn=$('snow'),sx=sn.getContext('2d');let fl=[],snowOn=true;
+const rs=()=>{sn.width=innerWidth;sn.height=innerHeight};rs();addEventListener('resize',rs);
+for(let i=0;i<100;i++)fl.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*3,v:.4+Math.random()*1.4});
+(function f(){sx.clearRect(0,0,sn.width,sn.height);sx.fillStyle="#fff";
+  fl.forEach(p=>{sx.beginPath();sx.arc(p.x,p.y,p.r,0,7);sx.fill();p.y+=p.v;p.x+=Math.sin(p.y/30)*.5;if(p.y>sn.height){p.y=-5;p.x=Math.random()*sn.width}});
+  requestAnimationFrame(f)})();
+$('bSnow').onclick=()=>{snowOn=!snowOn;sn.style.opacity=snowOn?1:0;$('bSnow').textContent="❄️ 2. Nieve: "+(snowOn?"ON":"OFF")};
+
+/* ---------- Interacción 1: tocar esfera -> dedicatoria ---------- */
+function burst(el){
+  const tb=$('treebox'),r=el.getBoundingClientRect(),b=tb.getBoundingClientRect();
+  for(let k=0;k<8;k++){
+    const s=document.createElement('span');s.className='sp';s.textContent=['✨','⭐','❤️'][k%3];
+    s.style.left=(r.left-b.left+r.width/2)+'px';s.style.top=(r.top-b.top+r.height/2)+'px';
+    s.style.setProperty('--dx',(Math.random()-.5)*130+'px');s.style.setProperty('--dy',(-40-Math.random()*80)+'px');
+    tb.appendChild(s);setTimeout(()=>s.remove(),1000);
+  }
+}
+$('tree').addEventListener('click',e=>{
+  const g=e.target.closest('.orn');if(!g)return;
+  if(g.classList.contains('carta')){openLetter();return}
+  const i=+g.dataset.i,b=$('bubble'),p=CFG.pasos[i%CFG.pasos.length];
+  b.innerHTML=`<div><b>Paso ${i+1} · ${p.t}</b><br><span 
+style="font-weight:normal">${p.d}</span></div>`;
+  b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+  g.classList.remove('ring');void g.getBBox();g.classList.add('ring');
+  setTimeout(()=>g.classList.remove('ring'),750);
+  burst(g);
+});
+
+/* ---------- Interacción 2: mantener presionado el árbol -> carrusel ---------- */
+const tb=$('treebox');let holdT=null;
+tb.addEventListener('contextmenu',e=>e.preventDefault());
+tb.addEventListener('pointerdown',e=>{
+  if(document.body.dataset.s!=='1'||e.target.closest('.orn'))return;
+  tb.classList.add('holding');
+  holdT=setTimeout(()=>{tb.classList.remove('holding');openCar()},1000);
+});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>tb.addEventListener(ev,()=>{clearTimeout(holdT);tb.classList.remove('holding')}));
+
+/* Carrusel */
+$('track').innerHTML=CFG.pasos.map((p,i)=>`<figure class="slide"><img src="${p.foto}" alt="" data-i="${i}"><figcaption><b>Paso ${i+1} · ${p.t}</b><br>${p.d}</figcaption></figure>`).join('');
+$('track').querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{
+  const k=+im.dataset.i,p=CFG.pasos[k],d=document.createElement('div');d.className='ph';d.style.flexDirection='column';
+  d.innerHTML=`<div style="font-size:4.5rem">${p.emo}</div><div style="color:#ffd25e;font-size:1.2rem">Paso ${k+1}</div>`;im.replaceWith(d)}));
+let ci=0,ct=null;
+function cgo(i,manual){
+  const n=CFG.pasos.length;ci=(i+n)%n;$('track').style.transform=`translateX(-${ci*100}%)`;
+  if(manual){clearInterval(ct);ct=setInterval(()=>cgo(ci+1),7000)}
+}
+function openCar(){$('car').classList.add('open');cgo(0);clearInterval(ct);ct=setInterval(()=>cgo(ci+1),7000)}
+function closeCar(){$('car').classList.remove('open');clearInterval(ct)}
+let sx0=null;
+$('viewport').addEventListener('pointerdown',e=>sx0=e.clientX);
+$('viewport').addEventListener('pointerup',e=>{if(sx0===null)return;const d=e.clientX-sx0;if(Math.abs(d)>40)cgo(ci+(d<0?1:-1),true);sx0=null});
+$('car').addEventListener('click',e=>{if(e.target.id==='car')closeCar()});
+
+/* ---------- Interacción 3: esfera dorada -> carta ---------- */
+$('paper').innerHTML='<div style="text-align:center;font-size:2rem;line-height:40px">📋</div><p><b>FICHA TÉCNICA</b></p>'+CFG.ficha.map(t=>`<p>${t}</p>`).join('')+`<p>Elaborado por: ${CFG.autor}</p>`;
+function openLetter(){const p=$('paper');p.style.animation='none';void p.offsetWidth;p.style.animation='';p.scrollTop=0;$('letter').classList.add('open')}
+function closeLetter(){$('letter').classList.remove('open')}
+$('letter').addEventListener('click',e=>{if(e.target.id==='letter')closeLetter()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeCar();closeLetter()}});
+
+/* ---------- Interacción 4: cámara (saludo, cara o toque) ---------- */
+const video=$('cam'),fx=$('fx'),c=fx.getContext('2d');
+const SW=64,SH=48;
+const sm=document.createElement('canvas');sm.width=SW;sm.height=SH;const sg=sm.getContext('2d',{willReadFrequently:true});
+let stream=null,hat=true,prev=null,cur2=new Float32Array(SW*SH),hits=0,cool=0,parts=[],face=null,faceWas=false,detector=null,wi=0,running=false,base=0,seen=false,glow=0;
+try{detector=new FaceDetector({fastMode:true,maxDetectedFaces:1})}catch(e){}
+fx.width=640;fx.height=480;
+function stopCam(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=null;video.srcObject=null;prev=null;face=null;faceWas=false;
+  $('bCam').textContent="📷 13. Cámara";$('msg').textContent="Activa la cámara para comenzar";
+}
+$('bCam').onclick=async()=>{
+  if(stream){stopCam();return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
+    video.srcObject=stream;await video.play();
+    fx.width=video.videoWidth||640;fx.height=video.videoHeight||480;
+    $('msg').textContent="¡Listo! Saluda 👋, muestra tu cara o toca la pantalla";
+    $('bCam').textContent="🛑 13. Apagar";
+    if(!running){running=true;loop()}
+  }catch(err){stream=null;$('msg').textContent="No se pudo usar la cámara: "+err.message}
+};
+setInterval(async()=>{
+  if(!stream||!detector)return;
+  try{const r=await detector.detect(video);face=r[0]?r[0].boundingBox:null;
+    if(face&&!faceWas&&cool==0){celebrate();cool=240}
+    faceWas=!!face}catch(e){}
+},300);
+$('bHat').onclick=()=>hat=!hat;
+$('camwrap').addEventListener('pointerdown',e=>{
+  if(!stream)return;
+  const r=$('camwrap').getBoundingClientRect();
+  celebrate((e.clientX-r.left)/r.width*fx.width,(e.clientY-r.top)/r.height*fx.height);cool=60;
+});
+$('bPhoto').onclick=()=>{
+  if(!stream)return $('msg').textContent="Primero activa la cámara 📷";
+  const k=document.createElement('canvas');k.width=fx.width;k.height=fx.height;const x=k.getContext('2d');
+  x.translate(k.width,0);x.scale(-1,1);x.drawImage(video,0,0,k.width,k.height);x.setTransform(1,0,0,1,0,0);x.drawImage(fx,0,0);
+  x.fillStyle="#0009";x.fillRect(0,k.height-k.height*.13,k.width,k.height*.13);
+  x.fillStyle="#ffd25e";x.font="bold "+Math.round(k.width/18)+"px Georgia";x.textAlign="center";
+  x.fillText("🔍 Inspector de calidad · "+CFG.autor,k.width/2,k.height-k.height*.045);
+  const url=k.toDataURL('image/png');$('photo').src=url;$('dl').href=url;$('photo').style.display='block';
+  $('msg').textContent="¡Foto lista! Toca la foto para descargarla 🎁";
+};
+/* Analiza cada cuadro: movimiento + piel (mano, cara, brazo, cualquier parte del cuerpo) */
+function analyze(){
+  sg.drawImage(video,0,0,SW,SH);
+  const d=sg.getImageData(0,0,SW,SH).data,n=SW*SH;
+  let diff=0,skin=0,sx=0,sy=0,x0=SW,x1=0,y0=SH,y1=0;
+  for(let i=0,p=0;i<d.length;i+=4,p++){
+    const r=d[i],g=d[i+1],b=d[i+2],y=.299*r+.587*g+.114*b;
+    cur2[p]=y;if(prev)diff+=Math.abs(y-prev[p]);
+    const cb=128-.169*r-.331*g+.5*b,cr=128+.5*r-.419*g-.081*b;
+    if(y>45&&cb>77&&cb<127&&cr>133&&cr<173&&r>g&&r>b){
+      const x=p%SW,yy=(p/SW)|0;skin++;sx+=x;sy+=yy;
+      if(x<x0)x0=x;if(x>x1)x1=x;if(yy<y0)y0=yy;if(yy>y1)y1=yy;
+    }
+  }
+  prev=prev?(prev.set(cur2),prev):new Float32Array(cur2);
+  return{motion:diff/n,ratio:skin/n,cx:skin?sx/skin/SW:.5,cy:skin?sy/skin/SH:.5,x0,x1,y0,y1};
+}
+function hatDraw(x,y,w){c.save();c.translate(x,y);c.fillStyle="#d63a2f";c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(w*.1,-w*.7,w*.5,-w*.6);c.lineTo(w,0);c.closePath();c.fill();
+  c.fillStyle="#fff";c.fillRect(-w*.05,-w*.08,w*1.1,w*.16);c.beginPath();c.arc(w*.5,-w*.6,w*.09,0,7);c.fill();c.restore()}
+function celebrate(px,py){
+  px=px??fx.width/2;py=py??fx.height/2;
+  const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+  const w=$('wish');w.textContent=CFG.mensajes[wi++%CFG.mensajes.length];w.classList.add('show');
+  clearTimeout(w._t);w._t=setTimeout(()=>w.classList.remove('show'),7000);
+  $('msg').textContent="✅ ¡Inspector detectado! Lote aprobado ✅";
+  for(let i=0;i<70;i++)parts.push({x:px,y:py,vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*14,l:60,e:["✨","⭐","🔴","🎁","❤️"][i%5]});
+}
+function loop(){
+  if(!stream){running=false;c.clearRect(0,0,fx.width,fx.height);return}
+  c.clearRect(0,0,fx.width,fx.height);
+  const a=analyze(),found=a.ratio>.015;
+  const tx=(1-a.cx)*fx.width,ty=a.cy*fx.height; /* el video se ve en espejo */
+  if(a.motion>4)hits++;else hits=Math.max(0,hits-1);
+  if(cool>0)cool--;
+  const rise=a.ratio>base+.035;                 /* entró más piel a la imagen: mano, cara, brazo... */
+  base+=(a.ratio-base)*(rise?.01:.03);
+  if(cool==0&&(rise||hits>=3)){celebrate(found?tx:undefined,found?ty:undefined);cool=120;hits=0}
+  if(found!==seen&&cool<90){seen=found;$('msg').textContent=found?"👀 Te veo… ¡muévete o acerca la mano!":"Muestra tu cara, tu mano o saluda 👋"}
+  if(found){
+    glow=(glow+.08)%6.28;const R=Math.max(26,(a.x1-a.x0)/SW*fx.width*.35)*(1+Math.sin(glow)*.08);
+    c.save();c.strokeStyle="#ffd25e";c.lineWidth=4;c.shadowColor="#ffd25e";c.shadowBlur=18;c.setLineDash([10,8]);
+    c.beginPath();c.arc(tx,ty,R,0,7);c.stroke();c.restore();
+  }
+  if(hat){if(face)hatDraw(fx.width-(face.x+face.width)-face.width*.05,face.y+face.height*.1,face.width*1.1);else hatDraw(fx.width*.36,fx.height*.22,fx.width*.28)}
+  c.font="28px serif";c.textAlign="center";
+  parts=parts.filter(p=>p.l-->0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.15;c.globalAlpha=Math.min(1,p.l/30);c.fillText(p.e,p.x,p.y)});c.globalAlpha=1;
+  requestAnimationFrame(loop);
+}
+
+show(0,1);
+</script>
+</body>
+</html>
